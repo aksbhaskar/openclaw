@@ -129,6 +129,15 @@ export function canApplySessionListSnapshot(
         createExistingSessionMatcher(info.key, info.agentId ?? options.agentId ?? null),
       ) ?? (countsOnly ? observedRow?.(info.key, info.agentId) : undefined);
     const parent = options.spawnedBy;
+    if (
+      parent &&
+      options.sidebarChildren &&
+      !existing &&
+      typeof source.sidebarParentKey === "string" &&
+      areUiSessionKeysEquivalent(source.sidebarParentKey, parent)
+    ) {
+      return false;
+    }
     if (parent && areUiSessionKeysEquivalent(info.key, parent)) {
       if (snapshot === payload) {
         const children = options.sidebarChildren
