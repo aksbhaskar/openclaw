@@ -152,6 +152,7 @@ export type SidebarRecentSession = Readonly<{
   offPageRoot?: boolean;
   sidebarRoot?: boolean;
   sidebarParentKey?: string;
+  visibleSidebarParentKey?: string | null;
   snoozedUntil?: number;
   archived?: boolean;
   visibility?: SessionVisibility;
