@@ -149,7 +149,10 @@ export function createSidebarPinnedSessions(
   let projectionScope: SidebarReferenceMemo | undefined;
   type ChildRead = {
     observation?: ReturnType<ApplicationContext["sessions"]["observeList"]>;
-    query: ReturnType<typeof childSessionListQuery> & { involvingMe: true };
+    query: ReturnType<typeof childSessionListQuery> & {
+      involvingMe: true;
+      sidebarChildren?: boolean;
+    };
   };
   const branches = new Map<string, Map<string, ChildRead>>();
   const seeds = new Map<string, () => SidebarRecentSession>();
@@ -428,8 +431,17 @@ export function createSidebarPinnedSessions(
     const sessions = synchronizeSource();
     const connection = scope;
     const parentKey = parent.key;
-    if (!host.isConnected || !context || !sessions || !connection || childReads.has(parentKey)) {
+    if (!host.isConnected || !context || !sessions || !connection) {
       return;
+    }
+    const sidebarChildren = parent.sidebarChildSessions !== undefined;
+    const previous = childReads.get(parentKey);
+    if (previous) {
+      if (Boolean(previous.query.sidebarChildren) === sidebarChildren) {
+        return;
+      }
+      childReads.delete(parentKey);
+      previous.observation?.dispose();
     }
     const knownChildren = parent.sidebarChildSessions ?? parent.childSessions ?? [];
     if (
@@ -440,7 +452,7 @@ export function createSidebarPinnedSessions(
     }
     const query = {
       ...childSessionListQuery(parentKey),
-      ...(parent.sidebarChildSessions ? { sidebarChildren: true } : {}),
+      ...(sidebarChildren ? { sidebarChildren: true } : {}),
       involvingMe: true,
     } as const;
     const read: ChildRead = { query };
