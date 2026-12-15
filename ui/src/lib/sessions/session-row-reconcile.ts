@@ -355,6 +355,7 @@ export function readSessionChangedEvent(payload: unknown): SessionChangedEventIn
 }
 
 const NULLABLE_SESSION_ROW_FIELDS = new Set<string>([
+  "visibleSidebarParentKey",
   "updatedAt",
   "activeLeafEntryId",
   "modelOverrideSource",
