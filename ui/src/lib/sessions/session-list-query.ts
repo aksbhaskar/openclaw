@@ -59,6 +59,17 @@ export function isSessionListInvalidation(event: GatewayEventFrame): boolean {
   return Array.isArray(keys) && keys.includes(UI_RAIL_SHORTCUTS_PREFERENCE_KEY);
 }
 
+function childMembership(row: GatewaySessionRow, parent: string, sidebar: boolean | undefined) {
+  if (sidebar && (row.sidebarRoot || row.sidebarParentHidden || row.sidebarParentKey)) {
+    return (
+      !row.sidebarRoot &&
+      !row.sidebarParentHidden &&
+      areUiSessionKeysEquivalent(row.sidebarParentKey, parent)
+    );
+  }
+  return row.childOwnerSessionKeys?.includes(parent);
+}
+
 export function canApplySessionListSnapshot(
   result: SessionsListResult | null,
   payload: unknown,
@@ -202,9 +213,7 @@ export function canApplySessionListSnapshot(
       }).admittedRow;
     if (
       excluded &&
-      ((parent &&
-        excluded.childOwnerSessionKeys !== undefined &&
-        !excluded.childOwnerSessionKeys.includes(parent)) ||
+      ((parent && childMembership(excluded, parent, options.sidebarChildren) === false) ||
         (options.hasBoard !== undefined &&
           excluded.hasBoard !== undefined &&
           excluded.hasBoard !== options.hasBoard) ||
@@ -319,8 +328,8 @@ export function canApplySessionListSnapshot(
               existing.classification !== "heartbeat"
             )))) ||
       (parent &&
-        (!existing.childOwnerSessionKeys?.includes(parent) ||
-          !next.childOwnerSessionKeys?.includes(parent))) ||
+        (!childMembership(existing, parent, options.sidebarChildren) ||
+          !childMembership(next, parent, options.sidebarChildren))) ||
       (options.hasBoard !== undefined &&
         (existing.hasBoard !== options.hasBoard || next.hasBoard !== options.hasBoard)) ||
       (options.boardFace !== undefined &&
