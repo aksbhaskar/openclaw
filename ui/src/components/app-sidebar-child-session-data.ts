@@ -16,7 +16,7 @@ import {
   isUiGlobalSessionKey,
   normalizeAgentId,
   parseAgentSessionKey,
-  resolveUiSessionNavigationParentKey,
+  resolveUiSessionPlacementParentKey,
 } from "../lib/sessions/session-key.ts";
 import { matchesExistingSession } from "../lib/sessions/session-row-reconcile.ts";
 
@@ -44,6 +44,7 @@ export type SidebarChildSessionRead = {
 };
 
 export type SidebarChildSessionQuery = {
+  sidebarChildren?: boolean;
   observation?: ReturnType<SessionCapability["observeList"]>;
   result?: SessionsListResult;
   loading?: boolean;
@@ -156,7 +157,7 @@ export async function fetchSessionLineage(params: {
         known().set(lineageRowCacheKey(row), row);
       }
       topmostRow = row;
-      const parentKey = resolveUiSessionNavigationParentKey(row);
+      const parentKey = resolveUiSessionPlacementParentKey(row);
       if (!parentKey) {
         break;
       }
@@ -368,6 +369,7 @@ export function applySidebarChildSessionSnapshot(
         sessions,
         parentKey,
         pageSize: CHILD_SESSION_ROSTER_PAGE_SIZE,
+        sidebarChildren: query.sidebarChildren ? true : undefined,
         isCurrent,
         initialResult,
       });

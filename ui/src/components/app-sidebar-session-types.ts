@@ -151,6 +151,7 @@ export type SidebarRecentSession = Readonly<{
   pinnable: boolean;
   offPageRoot?: boolean;
   sidebarRoot?: boolean;
+  sidebarParentKey?: string;
   snoozedUntil?: number;
   archived?: boolean;
   visibility?: SessionVisibility;
@@ -352,6 +353,7 @@ export type SidebarSessionPatch = Pick<
   | "archived"
   | "pinned"
   | "sidebarRoot"
+  | "sidebarParentKey"
   | "snoozedUntil"
   | "unread"
   | "label"

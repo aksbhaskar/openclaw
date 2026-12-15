@@ -680,9 +680,22 @@ export class SessionDataOwner implements SessionCatalogDataOwner {
     );
   }
 
+  private hasSidebarChildOverrides(parentKey: string): boolean {
+    const matches = (row: GatewaySessionRow) => row.key === parentKey;
+    const parent = this.sessionsResult?.sessions.find(matches);
+    if (parent) {
+      return parent.sidebarChildSessions !== undefined;
+    }
+    return Object.values(this.childSessionRowsByParent).some((rows) =>
+      rows.some((row) => matches(row) && row.sidebarChildSessions !== undefined),
+    );
+  }
+
   needsChildSessionLoad(parentKey: string): boolean {
     return (
-      !this.childSessionQueries.has(parentKey) && !this.childSessionErrorsByParent.has(parentKey)
+      !this.childSessionErrorsByParent.has(parentKey) &&
+      this.childSessionQueries.get(parentKey)?.sidebarChildren !==
+        this.hasSidebarChildOverrides(parentKey)
     );
   }
 
@@ -696,17 +709,20 @@ export class SessionDataOwner implements SessionCatalogDataOwner {
     ) {
       return;
     }
+    const sidebarChildren = this.hasSidebarChildOverrides(parentKey);
     const existing = this.childSessionQueries.get(parentKey);
-    if (existing) {
+    if (existing && existing.sidebarChildren === sidebarChildren) {
       await existing.refresh;
       await existing.hydration;
       return;
     }
+    existing?.observation?.dispose();
     const scope = {
       ...childSessionListQuery(parentKey, CHILD_SESSION_ROSTER_PAGE_SIZE),
+      ...(sidebarChildren ? { sidebarChildren: true } : {}),
       source: "sidebar" as const,
     };
-    const query: SidebarChildSessionQuery = {};
+    const query: SidebarChildSessionQuery = { sidebarChildren };
     this.childSessionQueries.set(parentKey, query);
     const isCurrent = () =>
       this.inputs.isConnected &&

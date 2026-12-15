@@ -431,14 +431,18 @@ export function createSidebarPinnedSessions(
     if (!host.isConnected || !context || !sessions || !connection || childReads.has(parentKey)) {
       return;
     }
-    const knownChildren = parent.childSessions ?? [];
+    const knownChildren = parent.sidebarChildSessions ?? parent.childSessions ?? [];
     if (
       (knownChildren.length > 0 || isPersistedSessionRow(parent)) &&
       knownChildren.every((key) => result?.sessions.some((row) => row.key === key))
     ) {
       return;
     }
-    const query = { ...childSessionListQuery(parentKey), involvingMe: true } as const;
+    const query = {
+      ...childSessionListQuery(parentKey),
+      ...(parent.sidebarChildSessions ? { sidebarChildren: true } : {}),
+      involvingMe: true,
+    } as const;
     const read: ChildRead = { query };
     childReads.set(parentKey, read);
     const isCurrent = () =>
@@ -465,6 +469,7 @@ export function createSidebarPinnedSessions(
               sessions,
               parentKey,
               involvingMe: true,
+              sidebarChildren: query.sidebarChildren ? true : undefined,
               isCurrent,
               initialResult: snapshot.result,
             })

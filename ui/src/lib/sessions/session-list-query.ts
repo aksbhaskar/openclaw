@@ -131,7 +131,9 @@ export function canApplySessionListSnapshot(
     const parent = options.spawnedBy;
     if (parent && areUiSessionKeysEquivalent(info.key, parent)) {
       if (snapshot === payload) {
-        const children = source.childSessions;
+        const children = options.sidebarChildren
+          ? (source.sidebarChildSessions ?? source.childSessions)
+          : source.childSessions;
         if (
           options.subagentView ||
           !complete ||
@@ -157,6 +159,7 @@ export function canApplySessionListSnapshot(
       existing?.spawnedBy ?? source.spawnedBy,
       existing?.controlOwnerSessionKey ?? source.controlOwnerSessionKey,
       existing?.parentSessionKey ?? source.parentSessionKey,
+      existing?.sidebarParentKey ?? source.sidebarParentKey,
     ].filter((key): key is string => typeof key === "string" && Boolean(key));
     if (
       (!complete &&
@@ -277,6 +280,8 @@ export function canApplySessionListSnapshot(
       existing.controlOwnerSessionKey !== next.controlOwnerSessionKey ||
       existing.parentSessionKey !== next.parentSessionKey ||
       existing.sidebarRoot !== next.sidebarRoot ||
+      existing.sidebarParentKey !== next.sidebarParentKey ||
+      existing.visibleSidebarParentKey !== next.visibleSidebarParentKey ||
       (options.involvingMe === true &&
         (!viewerProfileId ||
           next.hiddenFromInvolvingMe !== false ||
@@ -381,6 +386,8 @@ function sessionListSnapshotMatcher(payload: unknown) {
     source?.controlOwnerSessionKey,
     source?.spawnedBy,
     source?.parentSessionKey,
+    source?.sidebarParentKey,
+    event?.sidebarParentKey,
     event?.parentSessionKey,
   ];
   const possibleWorkerPlacement =

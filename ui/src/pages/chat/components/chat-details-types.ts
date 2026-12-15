@@ -87,6 +87,7 @@ export type ChatDetailsProps = ChatSessionProgressProps &
   > & {
     sharing?: ChatSessionSharingState;
     cachedDetails?: ChatDetailsSnapshot;
+    createdFrom?: { key: string; title: string } | null;
     sessionFactsReady?: boolean;
     onDetailsSnapshot?: (patch: DetailsSnapshotPatch) => void;
     desktopPresentation?: ChatDetailsDesktopPresentation;

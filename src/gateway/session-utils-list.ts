@@ -433,6 +433,10 @@ export function prepareSessionRowSelection(
     prepared?.sessionIdOrKey !== undefined ||
     prepared?.candidateKeys !== undefined;
   const parentSessionKey = !keyed && !opts.involvingProfileId ? opts.spawnedBy : undefined;
+  const sidebarChildKeys =
+    opts.sidebarChildren && opts.spawnedBy
+      ? new Set(projection.readSidebarChildren(opts.spawnedBy)?.map((child) => child.key))
+      : undefined;
   const broad = !keyed && !parentSessionKey;
   const activeOnly = opts.activeOnly === true;
   const scopes = sessionRowSelectionScopes(projection);
@@ -442,7 +446,14 @@ export function prepareSessionRowSelection(
     !selection || !prepared?.ordered
       ? (prepared?.candidateKeys
           ? Array.from(prepared.candidateKeys, (key) => ({ key }))
-          : [{ key: prepared?.key, sessionIdOrKey: prepared?.sessionIdOrKey, parentSessionKey }]
+          : [
+              {
+                key: prepared?.key,
+                sessionIdOrKey: prepared?.sessionIdOrKey,
+                parentSessionKey,
+                sidebarChildKeys,
+              },
+            ]
         ).flatMap((query) =>
           projection.selectEntries(
             { agentId: selectedScope.agentId, ...query, sortBy: null },
@@ -498,6 +509,7 @@ export function prepareSessionRowSelection(
     involvementKeys: selected.involvementKeys,
     profileIndex: retained && prepared?.ordered ? selected.profileIndex : undefined,
     sharedPinRank: selected.sharedPinRank,
+    sidebarChildKeys,
     agentScoped: selectedScope.agentId !== undefined,
     storePath: selectedScope.path,
     userProfileIdentityById: rowContext.userProfileIdentityById,
