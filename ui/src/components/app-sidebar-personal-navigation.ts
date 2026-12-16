@@ -5,6 +5,7 @@ import { gatewayPresentationScope } from "../app/gateway-presentation-scope.ts";
 import { resolveGatewayReadRetryDelayMs } from "../lib/gateway-availability.ts";
 import { isRetryableGatewayReadError } from "../lib/gateway-errors.ts";
 import {
+  childSessionArchiveFilter,
   childSessionListQuery,
   fetchChildSessionRows,
 } from "../lib/sessions/child-session-data.ts";
@@ -121,6 +122,7 @@ export function createSidebarPinnedSessions(
     | "sidebarEntries"
     | "sessionNavigationAgentId"
     | "getRouteSessionKey"
+    | "sessionsStatusFilter"
     | "sessionInvolvingMeFilterActive"
   > & {
     readonly isConnected: boolean;
@@ -152,6 +154,7 @@ export function createSidebarPinnedSessions(
     query: ReturnType<typeof childSessionListQuery> & {
       involvingMe: true;
       sidebarChildren?: boolean;
+      archivedFilter?: SidebarSessionStatusFilter;
     };
   };
   const branches = new Map<string, Map<string, ChildRead>>();
@@ -435,9 +438,13 @@ export function createSidebarPinnedSessions(
       return;
     }
     const sidebarChildren = parent.sidebarChildSessions !== undefined;
+    const archivedFilter = childSessionArchiveFilter(host.sessionsStatusFilter);
     const previous = childReads.get(parentKey);
     if (previous) {
-      if (Boolean(previous.query.sidebarChildren) === sidebarChildren) {
+      if (
+        Boolean(previous.query.sidebarChildren) === sidebarChildren &&
+        previous.query.archivedFilter === archivedFilter
+      ) {
         return;
       }
       childReads.delete(parentKey);
@@ -452,6 +459,7 @@ export function createSidebarPinnedSessions(
     }
     const query = {
       ...childSessionListQuery(parentKey),
+      ...(archivedFilter ? { archivedFilter } : {}),
       ...(sidebarChildren ? { sidebarChildren: true } : {}),
       involvingMe: true,
     } as const;
@@ -481,6 +489,7 @@ export function createSidebarPinnedSessions(
               sessions,
               parentKey,
               involvingMe: true,
+              archivedFilter: query.archivedFilter,
               sidebarChildren: query.sidebarChildren ? true : undefined,
               isCurrent,
               initialResult: snapshot.result,
